@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Future Proof</title>
+<meta name="description" content="Report and track hazards and local issues in your community.">
+<link rel="canonical" href="https://futureproof-digital.com/">
+<meta property="og:title" content="Future Proof">
+<meta property="og:description" content="Report and track hazards and local issues in your community.">
+<meta property="og:url" content="https://futureproof-digital.com/">
+<meta property="og:image" content="https://futureproof-digital.com/icon-512.png">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#E8490F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Future Proof">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -119,6 +134,7 @@ label.f textarea{min-height:76px;resize:vertical}
 #moved{position:absolute;top:118px;right:12px;width:min(340px,calc(100% - 24px));background:var(--surface);border-radius:16px;border-left:6px solid var(--accent);box-shadow:var(--shadow);padding:14px 14px 12px;z-index:5;display:flex;flex-direction:column;gap:8px}
 #moved b{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.01em}
 #moved p{margin:0;color:var(--muted)}
+#ver{position:absolute;right:8px;bottom:3px;z-index:6;font-size:10px;line-height:1;color:var(--muted);opacity:.45;pointer-events:none;font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fp-pin{background:none;border:0}
 .fp-me{width:18px;height:18px;border-radius:50%;background:#1A73C9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,201,.25)}
@@ -132,7 +148,7 @@ label.f textarea{min-height:76px;resize:vertical}
     <div class="top">
       <div class="bar">
         <div class="brand">
-          <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 29C13 29 2 18.5 2 11.5a11 11 0 0 1 22 0C24 18.5 13 29 13 29Z" fill="#E8490F"/><path d="M8 11.8l3.6 3.6L18.4 8.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 29C13 29 2 18.5 2 11.5a11 11 0 0 1 22 0C24 18.5 13 29 13 29Z" fill="#E8490F"/><path d="M9.7 10.4V8.3a3.3 3.3 0 0 1 6.6 0v2.1" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><rect x="7.4" y="10.1" width="11.2" height="8.6" rx="2" fill="#fff"/><path d="M10.3 14.4l1.9 1.9 3.6-3.7" fill="none" stroke="#E8490F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <b>Future Proof</b>
         </div>
         <button class="place" id="placeBtn" type="button" aria-label="Change community">
@@ -157,6 +173,8 @@ label.f textarea{min-height:76px;resize:vertical}
           <button type="button" data-k="all" aria-pressed="true">All</button>
           <button type="button" data-k="hazard" aria-pressed="false">Hazards</button>
           <button type="button" data-k="issue" aria-pressed="false">Issues</button>
+          <button type="button" data-k="resolved" aria-pressed="false">Resolved</button>
+          <button type="button" data-k="flagged" id="segFlag" aria-pressed="false" hidden>Flagged</button>
         </div>
         <button class="btn primary" type="button" id="raise" style="margin-left:auto">Raise an issue</button>
       </div>
@@ -172,6 +190,7 @@ label.f textarea{min-height:76px;resize:vertical}
     <header><h2 id="sheetTitle"></h2><button type="button" id="sheetClose" aria-label="Close">×</button></header>
     <div id="sheetBody"></div>
   </section>
+  <div id="ver"></div>
   <div id="moved" role="status" hidden></div>
   <div id="scrim" hidden></div>
   <aside id="drawer" hidden aria-labelledby="dTitle">
@@ -185,12 +204,13 @@ label.f textarea{min-height:76px;resize:vertical}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 
 /* ================= SETTINGS ================= */
+const VERSION = 12; // goes up by one every time this file is updated
 const firebaseConfig = {
   apiKey: "AIzaSyAP7LoImFrd51bp_UtheyKFXDcSchMqFXo",
   authDomain: "future-proof-6f93a.firebaseapp.com",
@@ -205,6 +225,11 @@ const RECAPTCHA_SITE_KEY = "6Lfs6zYuAAAAAOZJyaiNzVjgwBPfzEdV8oRQOC0X";
 const AI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]; // tried in this order
 const MAX_PHOTO_AGE_DAYS = 14; // a photo older than this does not count as proof
 const NEAR_METERS = 200; // how close to the pin a photo must be taken
+// Shown in the privacy notice so people know who to contact. Put the organiser's email here.
+const CONTACT_EMAIL = "";
+// Map pictures. OpenStreetMap's free server is for light use; for heavy traffic, swap in a map provider's address and credit line.
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 /* ============================================ */
 
 const app = initializeApp(firebaseConfig);
@@ -231,7 +256,7 @@ const dist=m=>m<1000?Math.round(m/5)*5+" m":(m/1000).toFixed(m<10000?1:0)+" km";
 const str=(v,n)=>String(v==null?"":v).slice(0,n);
 
 /* ---------- state ---------- */
-let H={},I={},V={},photos={},user=null,isMod=false,live=false;
+let H={},I={},V={},F={},photos={},user=null,isMod=false,live=false;
 let place=null; try{ place=JSON.parse(localStorage.getItem("fp-place")); }catch(e){}
 if(!place||typeof place.lat!=="number") place=null;
 let filter="all",cKind="all",placing=false,draft=null,selected=null,sheetKind=null,sheetId=null,busy={},photoTarget=null,myPos=null;
@@ -240,32 +265,73 @@ function normH(id,d){ d=d||{}; const loc=d.loc&&typeof d.loc==="object"?{ok:!!d.
   return {id,community:str(d.community,200),type:TYPES[d.type]?d.type:"other",title:str(d.title,120)||"Untitled hazard",note:str(d.note,600),
     lat:Math.max(-90,Math.min(90,Number(d.lat)||0)),lng:Math.max(-180,Math.min(180,Number(d.lng)||0)),by:str(d.by,128),byName:str(d.byName,60),at:Number(d.at)||0,
     status:d.status==="verified"?"verified":"unverified",verifiedBy:d.verifiedBy==="photo"||d.verifiedBy==="moderator"?d.verifiedBy:null,
-    hasPhoto:!!d.hasPhoto,photoBy:str(d.photoBy,128),photoRequested:!!d.photoRequested&&!d.hasPhoto,loc,check:d.check&&typeof d.check==="object"?{pass:!!d.check.pass,reason:str(d.check.reason,240)}:null}; }
+    resolved:!!d.resolved,resolvedAt:Number(d.resolvedAt)||0,hasPhoto:!!d.hasPhoto,photoBy:str(d.photoBy,128),photoRequested:!!d.photoRequested&&!d.hasPhoto,loc,check:d.check&&typeof d.check==="object"?{pass:!!d.check.pass,reason:str(d.check.reason,240)}:null}; }
 function normI(id,d){ d=d||{}; return {id,community:str(d.community,200),cat:CATS.includes(d.cat)?d.cat:"Other",title:str(d.title,120)||"Untitled",body:str(d.body,800),by:str(d.by,128),byName:str(d.byName,60),at:Number(d.at)||0}; }
 function dbError(e){ console.warn(e); return e&&e.code==="permission-denied"?"Firebase refused that. Check that the database rules are published and you're signed in.":"Couldn't reach the database. Check your connection and try again."; }
-function listen(){
-  onSnapshot(collection(db,"hazards"),s=>{ H={}; s.forEach(d=>{H[d.id]=normH(d.id,d.data());}); live=true; render(); },e=>toast(dbError(e)));
-  onSnapshot(collection(db,"issues"),s=>{ I={}; s.forEach(d=>{I[d.id]=normI(d.id,d.data());}); render(); },()=>{});
-  onSnapshot(collection(db,"votes"),s=>{ V={}; s.forEach(d=>{ const x=d.data(); V[d.id]=x&&typeof x.ids==="object"&&x.ids?x.ids:{}; }); render(); },()=>{});
-}
+// Only this community's reports, issues and votes are loaded, so the site stays light as more towns join.
+let unsubs=[],flagUnsub=null;
+const areaId=()=>place?place.key.replace(/\//g,"-"):null;
+function listen(){ unsubs.forEach(u=>u()); unsubs=[]; H={}; I={}; V={}; live=false;
+  if(!place){ live=true; render(); return; }
+  const key=place.key;
+  unsubs.push(onSnapshot(query(collection(db,"hazards"),where("community","==",key)),s=>{ H={}; s.forEach(d=>{H[d.id]=normH(d.id,d.data());}); live=true; render(); },e=>toast(dbError(e))));
+  unsubs.push(onSnapshot(query(collection(db,"issues"),where("community","==",key)),s=>{ I={}; s.forEach(d=>{I[d.id]=normI(d.id,d.data());}); render(); },()=>{}));
+  unsubs.push(onSnapshot(collection(db,"areas",areaId(),"votes"),s=>{ V={}; s.forEach(d=>{ const x=d.data(); V[d.id]=x&&typeof x.ids==="object"&&x.ids?x.ids:{}; }); render(); },()=>{}));
+  listenFlags(); render(); }
+// Moderators also see which reports people have flagged.
+function listenFlags(){ if(flagUnsub){ flagUnsub(); flagUnsub=null; } F={}; if(!isMod||!place) return;
+  flagUnsub=onSnapshot(query(collection(db,"flags"),where("community","==",place.key)),s=>{ F={}; s.forEach(d=>{ const x=d.data()||{},t=str(x.target,80); if(!t) return; (F[t]=F[t]||[]).push({id:d.id,reason:str(x.reason,40)||"Other"}); }); render(); },()=>{}); }
 const votesFor=id=>Object.values(V).filter(ids=>ids[id]===true).length;
 const iVoted=id=>!!(user&&V[user.uid]&&V[user.uid][id]===true);
 let voting=false;
 async function toggleVote(id){ if(!needUser()||voting) return; voting=true;
   const ids={}; Object.entries(V[user.uid]||{}).forEach(([k,v])=>{ if(v===true) ids[k]=true; }); if(ids[id]) delete ids[id]; else ids[id]=true;
-  try{ await setDoc(doc(db,"votes",user.uid),{ids}); }catch(e){ toast(dbError(e)); } voting=false; }
+  try{ await setDoc(doc(db,"areas",areaId(),"votes",user.uid),{ids}); setDoc(doc(db,"users",user.uid),{areas:{[areaId()]:true}},{merge:true}).catch(()=>{}); }catch(e){ toast(dbError(e)); } voting=false; }
 const myName=()=>str((user&&user.displayName||"").split(" ")[0],40);
 
 /* ---------- sign-in ---------- */
 async function signIn(){ try{ await signInWithPopup(auth,new GoogleAuthProvider()); if(sheetKind==="signin") closeSheet(); }
   catch(e){ console.warn(e); toast(e&&e.code==="auth/unauthorized-domain"?"This web address isn't allowed yet. Add it in Firebase under Authentication, Settings, Authorized domains.":e&&e.code==="auth/operation-not-allowed"?"Google sign-in isn't turned on in Firebase yet.":e&&(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")?"Sign-in was cancelled.":"Sign-in didn't work. Allow pop-ups for this site and try again."); } }
-function needUser(){ if(user) return true; openSheet("signin",null,"Sign in to continue",[h("p",{text:"Reporting, adding photos and upvoting need a Google sign-in, so every report has a real person behind it."}),h("button",{type:"button",class:"btn primary",text:"Sign in with Google",onclick:signIn})]); return false; }
+function needUser(){ if(user) return true; openSheet("signin",null,"Sign in to continue",[h("p",{text:"Reporting, adding photos and upvoting need a Google sign-in, so every report has a real person behind it."}),h("button",{type:"button",class:"btn primary",text:"Sign in with Google",onclick:signIn}),h("p",{class:"note",text:"What you post is public. See Privacy and rules on the Community tab."})]); return false; }
 onAuthStateChanged(auth,u=>{ user=u; isMod=false; render();
-  if(u) getDoc(doc(db,"meta","modcheck")).then(()=>{ isMod=true; render(); }).catch(()=>{}); });
+  listenFlags();
+  if(u) getDoc(doc(db,"meta","modcheck")).then(()=>{ isMod=true; listenFlags(); render(); }).catch(()=>{}); });
+
+/* ---------- privacy, rules and deleting your data ---------- */
+function openPrivacy(){ openSheet("privacy",null,"Privacy and rules",[
+  h("div",{class:"box"},h("h4",{text:"What Future Proof keeps"}),
+    h("p",{text:"When you sign in with Google, the sign-in service (Google Firebase) holds your name and email so you can log in, and the people who run this site can see them. Your first name is shown on things you post. Your email is never shown to other people, and the site never sees your password."}),
+    h("p",{text:"Reports, issues, photos and upvotes you add are public: anyone with the link can see them, signed in or not. Each hazard stores the spot you pinned."}),
+    h("p",{text:"Your own location is used on your device to find your community, show hazards near you and check that a photo was taken at its pin. It is sent to OpenStreetMap to look up your town's name, and it is not saved with your account. A photo's distance from its pin is saved with the photo."}),
+    h("p",{text:"Photos are sent to Google's Gemini to check whether they look like real photos."})),
+  h("div",{class:"box"},h("h4",{text:"Your choices"}),
+    h("p",{text:"You can remove a photo you added, delete a report or issue you posted, and delete everything at once with \"Delete my data\" on the Community tab."}),
+    h("p",{text:"Don't post photos that show people's faces, licence plates or the inside of homes."})),
+  h("div",{class:"box"},h("h4",{text:"Community rules"}),
+    h("p",{text:"Report only real hazards and real local problems, where they actually are. No spam, threats, harassment or private information about other people. Moderators can remove anything that breaks these rules."}),
+    h("p",{text:"Future Proof is not an emergency service. If someone is in danger, call your local emergency number."})),
+  h("p",{class:"note",text:CONTACT_EMAIL?"Questions or requests: "+CONTACT_EMAIL:"Questions or requests: contact the people who run this Future Proof site."})]); }
+function openDeleteData(){ if(!needUser()) return; const go=h("button",{type:"button",class:"btn",text:"Delete everything I posted",onclick:()=>{ if(go.dataset.sure){ go.disabled=true; go.textContent="Deleting…"; deleteMyData(); } else { go.dataset.sure="1"; go.textContent="Tap again to delete for good"; } }});
+  openSheet("deldata",null,"Delete my data",[h("p",{text:"This removes every hazard, issue, photo and upvote you added, in every community, and then deletes your account on this site. It can't be undone."}),go]); }
+async function deleteMyData(){ const u=user; if(!u) return; const uid=u.uid;
+  try{
+    const mineH=await getDocs(query(collection(db,"hazards"),where("by","==",uid)));
+    for(const d of mineH.docs){ await deleteDoc(doc(db,"photos",d.id)).catch(()=>{}); await deleteDoc(d.ref); }
+    const mineP=await getDocs(query(collection(db,"photos"),where("by","==",uid)));
+    for(const d of mineP.docs){ await deleteDoc(d.ref).catch(()=>{}); const hz=await getDoc(doc(db,"hazards",d.id)).catch(()=>null); if(!hz||!hz.exists()) continue; const p={hasPhoto:false,photoBy:null,loc:null,check:null}; if(hz.data().verifiedBy==="photo"){ p.status="unverified"; p.verifiedBy=null; } await updateDoc(hz.ref,p).catch(()=>{}); }
+    const mineI=await getDocs(query(collection(db,"issues"),where("by","==",uid)));
+    for(const d of mineI.docs) await deleteDoc(d.ref);
+    const me=await getDoc(doc(db,"users",uid)).catch(()=>null); const areas=Object.keys(me&&me.exists()&&me.data().areas||{}); if(areaId()&&!areas.includes(areaId())) areas.push(areaId());
+    for(const a of areas) await deleteDoc(doc(db,"areas",a,"votes",uid)).catch(()=>{});
+    await deleteDoc(doc(db,"users",uid)).catch(()=>{});
+  }catch(e){ toast(dbError(e)); closeSheet(); return; }
+  try{ await deleteUser(u); }
+  catch(e){ try{ await reauthenticateWithPopup(u,new GoogleAuthProvider()); await deleteUser(u); }catch(e2){ await signOut(auth).catch(()=>{}); closeSheet(); toast("Everything you posted is deleted. Sign in once more and tap Delete my data again to remove the account itself."); return; } }
+  closeSheet(); toast("Your data and account are deleted."); }
 
 /* ---------- map ---------- */
 const map=L.map("map",{zoomControl:false}).setView(place?[place.lat,place.lng]:[20,0],place?14:2);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+L.tileLayer(TILE_URL,{maxZoom:19,attribution:TILE_CREDIT}).addTo(map);
 L.control.zoom({position:"bottomright"}).addTo(map);
 const pins=L.layerGroup().addTo(map); let meMarker=null,draftMarker=null;
 const PIN='M18 43S4 28 4 17a14 14 0 0 1 28 0c0 11-14 26-14 26Z';
@@ -275,7 +341,7 @@ function pinIcon(x,sel){ const c=TYPES[x.type].color,ok=x.status==="verified",s=
     :'<path d="'+PIN+'" fill="#fff" stroke="'+c+'" stroke-width="3" stroke-dasharray="5 3"/><text x="18" y="23" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="17" fill="'+c+'">?</text>';
   const dot=x.photoRequested?'<circle cx="29" cy="7" r="6" fill="#E8490F" stroke="#fff" stroke-width="2"/>':'';
   return L.divIcon({className:"fp-pin",iconSize:[s,s*1.25],iconAnchor:[s/2,s*1.2],html:pinSvg(s,body+dot)}); }
-const shown=()=>Object.values(H).filter(x=>filter==="all"||x.type===filter);
+const shown=()=>Object.values(H).filter(x=>!x.resolved&&(filter==="all"||x.type===filter));
 function drawPins(){ pins.clearLayers(); shown().forEach(x=>{
   L.marker([x.lat,x.lng],{icon:pinIcon(x,x.id===selected),alt:TYPES[x.type].label+": "+x.title+(x.status==="verified"?" (verified)":" (unverified)"),zIndexOffset:x.id===selected?1000:0})
     .on("click",()=>openHazard(x.id,false)).addTo(pins); }); }
@@ -294,7 +360,7 @@ function placeFrom(j,lat,lng){ const a=j&&j.address||{}; const city=a.city||a.to
 async function reverse(lat,lng){ const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&lat="+lat+"&lon="+lng,{headers:{Accept:"application/json"}}); if(!r.ok) throw new Error("geo"); return placeFrom(await r.json(),lat,lng); }
 async function search(q){ const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q="+encodeURIComponent(q),{headers:{Accept:"application/json"}}); if(!r.ok) throw new Error("geo");
   return (await r.json()).map(j=>{ const p=placeFrom(j,Number(j.lat),Number(j.lon)); p.label=String(j.display_name||p.name); return p; }); }
-function setPlace(p){ place={name:p.name,region:p.region,key:p.key,lat:p.lat,lng:p.lng}; try{ localStorage.setItem("fp-place",JSON.stringify(place)); }catch(e){} map.setView([p.lat,p.lng],15); hideMoved(); render(); startTracking(); }
+function setPlace(p){ place={name:p.name,region:p.region,key:p.key,lat:p.lat,lng:p.lng}; try{ localStorage.setItem("fp-place",JSON.stringify(place)); }catch(e){} map.setView([p.lat,p.lng],15); hideMoved(); listen(); startTracking(); }
 async function useMyLocation(btn){ if(btn){ btn.disabled=true; btn.textContent="Finding you…"; }
   try{ const p=await here(); showMe(p); let pl; try{ pl=await reverse(p.lat,p.lng); }catch(e){ pl={name:"My area",region:"",key:"area|"+p.lat.toFixed(1)+"|"+p.lng.toFixed(1),lat:p.lat,lng:p.lng}; }
     setPlace(pl); closeSheet(); toast("Your community is "+pl.name+"."); }
@@ -335,6 +401,8 @@ $("sheetClose").onclick=closeSheet;
 let toastT=0; function toast(m){ const t=$("toast"); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{t.hidden=true;},5200); }
 const statusTag=x=>x.status==="verified"?h("span",{class:"tag ok",text:"Verified"+(x.verifiedBy==="photo"?" · photo check":x.verifiedBy==="moderator"?" · moderator":"")}):h("span",{class:"tag warn",text:"Unverified"});
 const locTag=x=>x.loc&&x.loc.ok?h("span",{class:"tag ok",text:"Photo taken here"}):null;
+const resTag=x=>x.resolved?h("span",{class:"tag ok",text:"Resolved"}):null;
+const flagTag=id=>isMod&&F[id]?h("span",{class:"tag ask",text:"Flagged × "+F[id].length}):null;
 const askTag=x=>x.photoRequested?h("span",{class:"tag ask",text:"Photo requested"}):null;
 function typeTag(t){ const i=h("i"); i.style.background=TYPES[t].color; return h("span",{class:"tag"},i,TYPES[t].label); }
 function pickRow(options,value,onpick){ const row=h("div",{class:"pick",role:"group"});
@@ -430,9 +498,17 @@ function loadPhoto(id){ if(id in photos) return; photos[id]=null;
 /* ---------- hazard detail ---------- */
 function openHazard(id,keep){ const x=H[id]; if(!x) return; if(placing) stopPlacing(); selected=id; sheetKind="hazard"; sheetId=id; renderSheet(); drawPins(); if(!keep) map.setView([x.lat,x.lng],Math.max(map.getZoom(),16)); }
 function removeBtn(fn){ const rm=h("button",{type:"button",class:"btn small",text:"Remove",onclick:()=>{ if(rm.dataset.sure) fn(); else { rm.dataset.sure="1"; rm.textContent="Tap again to remove"; } }}); return rm; }
+async function deleteHazard(id){ try{ await deleteDoc(doc(db,"photos",id)).catch(()=>{}); await deleteDoc(doc(db,"hazards",id)); delete photos[id]; closeSheet(); toast("Report removed."); }catch(e){ toast(dbError(e)); } }
+// Flagging: anyone signed in can flag a report or issue for the moderator, with a reason.
+function openFlag(id,kind){ if(!needUser()) return; let reason="Spam";
+  openSheet("flag",null,"Flag for the moderator",[h("p",{text:"Tell the moderator what's wrong. Only moderators see flags."}),
+    pickRow(["Spam","False report","Offensive","Private information","Other"].map(r=>({v:r,label:r})),reason,v=>{reason=v;}),
+    h("button",{type:"button",class:"btn primary",text:"Send flag",onclick:async()=>{ try{ await setDoc(doc(db,"flags",id+"_"+user.uid),{target:id,kind,community:place?place.key:"",reason,by:user.uid,at:Date.now()}); closeSheet(); toast("Flag sent to the moderator."); }catch(e){ toast(dbError(e)); } }})]); }
+async function dismissFlags(id){ try{ await Promise.all((F[id]||[]).map(f=>deleteDoc(doc(db,"flags",f.id)))); toast("Flags dismissed."); }catch(e){ toast(dbError(e)); } }
 const upd=(id,p)=>updateDoc(doc(db,"hazards",id),p).catch(e=>toast(dbError(e)));
 function hazardNodes(x){ const out=[],b=busy[x.id],ph=photos[x.id];
-  out.push(h("div",{class:"meta"},typeTag(x.type),statusTag(x),locTag(x),askTag(x)));
+  out.push(h("div",{class:"meta"},typeTag(x.type),resTag(x),statusTag(x),locTag(x),askTag(x),flagTag(x.id)));
+  if(x.resolved) out.push(h("p",{text:"This hazard was marked resolved"+(x.resolvedAt?" "+ago(x.resolvedAt):"")+". It no longer shows on the map."}));
   if(x.note) out.push(h("p",{text:x.note}));
   out.push(h("p",{class:"note",text:"Reported by "+(user&&x.by===user.uid?"you":x.byName||"a neighbor")+" · "+ago(x.at)+(myPos?" · "+dist(meters(myPos,x))+" from you":"")}));
   if(x.photoRequested) out.push(h("p",{text:"A moderator has asked for a photo of this hazard. If you are nearby, add one to help verify it."}));
@@ -447,11 +523,18 @@ function hazardNodes(x){ const out=[],b=busy[x.id],ph=photos[x.id];
     !b&&h("button",{type:"button",class:"btn",text:x.hasPhoto?"Replace photo":"Add a photo from here",onclick:()=>{ if(!needUser()) return; photoTarget=x.id; $("addPhoto").click(); }})));
   if(x.hasPhoto&&!b&&user&&(isMod||x.photoBy===user.uid)){ const rp=h("button",{type:"button",class:"btn small",text:"Remove photo",onclick:()=>{ if(rp.dataset.sure){ rp.disabled=true; removePhoto(x.id); } else { rp.dataset.sure="1"; rp.textContent="Tap again to remove the photo"; } }}); out.push(h("div",{class:"row"},rp)); }
   if(!x.hasPhoto) out.push(h("p",{class:"note",text:"A photo only counts if it was taken within "+NEAR_METERS+" m of this pin."}));
+  const mine=!!(user&&x.by===user.uid);
+  { const tools=[];
+    if(mine||isMod) tools.push(h("button",{type:"button",class:"btn small"+(x.resolved?"":" primary"),text:x.resolved?"Reopen":"Mark as resolved",onclick:()=>upd(x.id,x.resolved?{resolved:false,resolvedAt:0}:{resolved:true,resolvedAt:Date.now()})}));
+    if(mine&&!isMod){ const d=removeBtn(()=>deleteHazard(x.id)); d.textContent="Delete my report"; tools.push(d); }
+    if(!mine) tools.push(h("button",{type:"button",class:"btn small",text:"Flag this report",onclick:()=>openFlag(x.id,"hazard")}));
+    if(tools.length) out.push(h("div",{class:"row"},tools)); }
+  if(isMod&&F[x.id]) out.push(h("div",{class:"box"},h("h4",{text:"Flagged by "+F[x.id].length+(F[x.id].length===1?" person":" people")}),h("p",{text:F[x.id].map(f=>f.reason).join(", ")}),h("div",{class:"row"},h("button",{type:"button",class:"btn small",text:"Dismiss flags",onclick:()=>dismissFlags(x.id)}))));
   if(isMod) out.push(h("div",{class:"box"},h("h4",{text:"Moderator"}),h("div",{class:"row"},
     x.status==="verified"?h("button",{type:"button",class:"btn small",text:"Mark unverified",onclick:()=>upd(x.id,{status:"unverified",verifiedBy:null})})
       :h("button",{type:"button",class:"btn small primary",text:"Mark verified",onclick:()=>upd(x.id,{status:"verified",verifiedBy:"moderator"})}),
     !x.hasPhoto&&h("button",{type:"button",class:"btn small",text:x.photoRequested?"Cancel photo request":"Ask for a photo",onclick:()=>upd(x.id,{photoRequested:!x.photoRequested})}),
-    removeBtn(()=>{ deleteDoc(doc(db,"hazards",x.id)).then(()=>{ deleteDoc(doc(db,"photos",x.id)).catch(()=>{}); closeSheet(); }).catch(e=>toast(dbError(e))); }))));
+    removeBtn(()=>deleteHazard(x.id)))));
   return out; }
 
 /* ---------- issues ---------- */
@@ -468,7 +551,9 @@ function openIssueForm(){ if(!place){ openLocation(true); return; } if(!needUser
 function issueNodes(x){ const voted=iVoted(x.id),out=[h("div",{class:"meta"},h("span",{class:"tag",text:x.cat}))]; if(x.body) out.push(h("p",{text:x.body}));
   out.push(h("p",{class:"note",text:"Raised by "+(user&&x.by===user.uid?"you":x.byName||"a neighbor")+" · "+ago(x.at)}));
   out.push(h("div",{class:"row"},h("button",{type:"button",class:"btn"+(voted?" primary":""),"aria-pressed":String(voted),onclick:()=>toggleVote(x.id)},(voted?"Upvoted · ":"Upvote · ")+votesFor(x.id)),
-    (isMod||(user&&x.by===user.uid))&&removeBtn(()=>{ deleteDoc(doc(db,"issues",x.id)).then(closeSheet).catch(e=>toast(dbError(e))); })));
+    (isMod||(user&&x.by===user.uid))&&removeBtn(()=>{ deleteDoc(doc(db,"issues",x.id)).then(closeSheet).catch(e=>toast(dbError(e))); }),
+    !(user&&x.by===user.uid)&&h("button",{type:"button",class:"btn small",text:"Flag this issue",onclick:()=>openFlag(x.id,"issue")})));
+  if(isMod&&F[x.id]) out.push(h("div",{class:"box"},h("h4",{text:"Flagged by "+F[x.id].length+(F[x.id].length===1?" person":" people")}),h("p",{text:F[x.id].map(f=>f.reason).join(", ")}),h("div",{class:"row"},h("button",{type:"button",class:"btn small",text:"Dismiss flags",onclick:()=>dismissFlags(x.id)}))));
   return out; }
 function renderSheet(){ if(sheetKind==="hazard"){ const x=H[sheetId]; if(!x){ closeSheet(); return; } openSheet("hazard",x.id,x.title,hazardNodes(x)); }
   else if(sheetKind==="issue"){ const i=I[sheetId]; if(!i){ closeSheet(); return; } openSheet("issue",i.id,i.title,issueNodes(i)); } }
@@ -478,26 +563,31 @@ function render(){
   $("placeName").textContent=place?place.name:"Set location"; $("placeSub").textContent=place&&place.region?place.region:"Your community";
   const box=$("chips"); box.replaceChildren();
   [{v:"all",label:"All hazards"},...typeOpts()].forEach(o=>{ const bt=h("button",{type:"button",class:"chip","aria-pressed":String(filter===o.v),onclick:()=>{ filter=o.v; render(); }}); if(o.color){ const i=h("i"); i.style.background=o.color; bt.append(i); } bt.append(o.label); box.append(bt); });
-  const key=place&&place.key,hs=Object.values(H).filter(x=>x.community===key),is=Object.values(I).filter(x=>x.community===key);
-  const sh=shown(),ver=sh.filter(x=>x.status==="verified").length,cn=$("count"); cn.replaceChildren();
+  const key=place&&place.key,hsAll=Object.values(H).filter(x=>x.community===key),hs=hsAll.filter(x=>!x.resolved),rs=hsAll.filter(x=>x.resolved),is=Object.values(I).filter(x=>x.community===key);
+  $("segFlag").hidden=!isMod; if(!isMod&&cKind==="flagged") cKind="all";
+  const sh=shown().filter(x=>x.community===key),ver=sh.filter(x=>x.status==="verified").length,cn=$("count"); cn.replaceChildren();
   if(sh.length) add(cn,[sh.length+(sh.length===1?" hazard":" hazards")+" · ",h("em",{text:ver+" verified"})]); else cn.textContent=!live?"Loading reports…":place?"No hazards reported yet. Tap + to add one.":"Set your location to begin.";
   $("cTitle").textContent=place?place.name+" community":"Your community";
-  $("cSub").textContent=place?hs.length+(hs.length===1?" hazard":" hazards")+" and "+is.length+(is.length===1?" issue":" issues")+" raised here. Upvote what matters most.":"Set your location on the map to see your community.";
+  $("cSub").textContent=place?hs.length+(hs.length===1?" hazard":" hazards")+" and "+is.length+(is.length===1?" issue":" issues")+" raised here"+(rs.length?", "+rs.length+" resolved":"")+". Upvote what matters most.":"Set your location on the map to see your community.";
   [...$("cSeg").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===cKind)));
   const acct=$("acct"); acct.replaceChildren();
-  if(user) add(acct,[h("span",{text:"Signed in as "+(user.displayName||user.email||"you")+(isMod?" · moderator":"")}),h("button",{type:"button",class:"link",text:"Sign out",onclick:()=>signOut(auth)})]);
+  if(user) add(acct,[h("span",{text:"Signed in as "+(user.displayName||user.email||"you")+(isMod?" · moderator":"")}),h("button",{type:"button",class:"link",text:"Sign out",onclick:()=>signOut(auth)}),h("button",{type:"button",class:"link",text:"Delete my data",onclick:openDeleteData})]);
   else add(acct,[h("span",{text:"Sign in to report, add photos and upvote."}),h("button",{type:"button",class:"link",text:"Sign in with Google",onclick:signIn})]);
-  const rows=[]; if(cKind!=="issue") hs.forEach(x=>rows.push({k:"hazard",x})); if(cKind!=="hazard") is.forEach(x=>rows.push({k:"issue",x}));
+  acct.append(h("button",{type:"button",class:"link",text:"Privacy and rules",onclick:openPrivacy}));
+  const rows=[];
+  if(cKind==="resolved") rs.forEach(x=>rows.push({k:"hazard",x}));
+  else if(cKind==="flagged"){ hsAll.filter(x=>F[x.id]).forEach(x=>rows.push({k:"hazard",x})); is.filter(x=>F[x.id]).forEach(x=>rows.push({k:"issue",x})); }
+  else { if(cKind!=="issue") hs.forEach(x=>rows.push({k:"hazard",x})); if(cKind!=="hazard") is.forEach(x=>rows.push({k:"issue",x})); }
   rows.forEach(r=>{r.n=votesFor(r.x.id);}); rows.sort((a,b)=>b.n-a.n||b.x.at-a.x.at);
   const list=$("cList"); list.replaceChildren();
-  if(!rows.length) list.append(h("li",{class:"empty",text:"Nothing here yet. Raise the first issue, or report a hazard from the map."}));
+  if(!rows.length) list.append(h("li",{class:"empty",text:cKind==="resolved"?"No hazards have been marked resolved yet.":cKind==="flagged"?"Nothing is flagged right now.":"Nothing here yet. Raise the first issue, or report a hazard from the map."}));
   rows.forEach(r=>{ const x=r.x,voted=iVoted(x.id);
     const vb=h("button",{type:"button",class:"vote","aria-pressed":String(voted),"aria-label":(voted?"Remove upvote, ":"Upvote, ")+r.n+" so far",onclick:()=>toggleVote(x.id)});
     vb.innerHTML='<svg width="14" height="9" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 8l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; vb.append(h("span",{text:String(r.n)}));
     const body=h("div",{class:"body"},h("h3",{text:x.title}));
-    if(r.k==="hazard"){ if(x.note) body.append(h("p",{text:x.note})); body.append(h("div",{class:"meta"},typeTag(x.type),statusTag(x),locTag(x),askTag(x),h("span",{text:ago(x.at)})));
+    if(r.k==="hazard"){ if(x.note) body.append(h("p",{text:x.note})); body.append(h("div",{class:"meta"},typeTag(x.type),resTag(x),statusTag(x),locTag(x),askTag(x),flagTag(x.id),h("span",{text:ago(x.at)})));
       body.append(h("div",null,h("button",{type:"button",class:"link",text:"View on map",onclick:()=>{ location.hash="#map"; route(); openHazard(x.id,false); }}))); }
-    else { if(x.body) body.append(h("p",{text:x.body.length>160?x.body.slice(0,157)+"…":x.body})); body.append(h("div",{class:"meta"},h("span",{class:"tag",text:x.cat+" issue"}),h("span",{text:ago(x.at)})));
+    else { if(x.body) body.append(h("p",{text:x.body.length>160?x.body.slice(0,157)+"…":x.body})); body.append(h("div",{class:"meta"},h("span",{class:"tag",text:x.cat+" issue"}),flagTag(x.id),h("span",{text:ago(x.at)})));
       body.append(h("div",null,h("button",{type:"button",class:"link",text:"Open",onclick:()=>{ sheetKind="issue"; sheetId=x.id; renderSheet(); }}))); }
     list.append(h("li",{class:"item"},vb,body)); });
   if(sheetKind==="hazard"||sheetKind==="issue") renderSheet();
@@ -506,7 +596,7 @@ function render(){
 function openDrawer(){ $("drawer").hidden=false; $("scrim").hidden=false; $("menuBtn").setAttribute("aria-expanded","true"); renderDrawer(); $("dClose").focus(); }
 function closeDrawer(){ $("drawer").hidden=true; $("scrim").hidden=true; $("menuBtn").setAttribute("aria-expanded","false"); }
 function renderDrawer(){ if($("drawer").hidden) return; const key=place&&place.key,rows=[];
-  Object.values(H).filter(x=>x.community===key).forEach(x=>rows.push({k:"hazard",x,n:votesFor(x.id)}));
+  Object.values(H).filter(x=>x.community===key&&!x.resolved).forEach(x=>rows.push({k:"hazard",x,n:votesFor(x.id)}));
   Object.values(I).filter(x=>x.community===key).forEach(x=>rows.push({k:"issue",x,n:votesFor(x.id)}));
   rows.sort((a,b)=>b.n-a.n||b.x.at-a.x.at);
   $("dSub").textContent=place?rows.length+(rows.length===1?" item":" items")+" in "+place.name+", most upvoted first":"Set your location to see your community's list.";
@@ -525,6 +615,7 @@ function route(){ const com=location.hash==="#community"; $("community").hidden=
   $("tabCom")[com?"setAttribute":"removeAttribute"]("aria-current","page"); $("tabMap")[com?"removeAttribute":"setAttribute"]("aria-current","page");
   if(com){ if(placing) stopPlacing(); if(["hazard","report","location"].includes(sheetKind)) closeSheet(); } else { if(["issue","issueForm"].includes(sheetKind)) closeSheet(); map.invalidateSize(); } }
 window.addEventListener("hashchange",route);
+$("ver").textContent="v"+VERSION;
 route(); render(); listen(); autoTrack();
 if(!place) openLocation(true);
 </script>
