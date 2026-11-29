@@ -135,6 +135,38 @@ label.f textarea{min-height:76px;resize:vertical}
 #moved b{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.01em}
 #moved p{margin:0;color:var(--muted)}
 #ver{position:absolute;right:8px;bottom:3px;z-index:6;font-size:10px;line-height:1;color:var(--muted);opacity:.45;pointer-events:none;font-variant-numeric:tabular-nums}
+#tour{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.tcard{width:100%;max-width:440px;background:var(--surface);border-radius:24px;box-shadow:var(--shadow);padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.tart{height:190px;display:grid;place-items:center;background:#14232B;border-radius:18px;overflow:hidden}
+.tcard h2{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.tcard p{margin:0;color:var(--muted);font-size:16px}
+.tdots{display:flex;gap:6px;justify-content:center}
+.tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tdots i.on{background:var(--accent);width:22px;border-radius:999px}
+.tnav{display:flex;gap:8px;align-items:center}
+.tnav .btn{flex:1}
+.tnav .link{flex:none;padding:8px}
+.lg-pin{transform-origin:13px 14px;animation:lgpin 2.3s cubic-bezier(.2,.8,.2,1) both}
+.lg-sh{transform-origin:9.7px 10.4px;animation:lgsh 2.3s both}
+.lg-chk{stroke-dasharray:7.9;animation:lgchk 2.3s both}
+.lg-ring{transform-origin:13px 11.5px;animation:lgring 2.3s both}
+.lg-spk{transform-origin:13px 11.5px;animation:lgspk 2.3s both}
+@keyframes lgpin{0%{transform:translateY(-9px) scale(0)}20%{transform:translateY(0) scale(1.1)}28%,52%{transform:scale(1)}58%{transform:scale(1.18)}66%{transform:scale(.95)}74%,100%{transform:scale(1)}}
+@keyframes lgsh{0%,48%{transform:translateY(-1.9px) rotate(-30deg)}54%,100%{transform:translateY(0) rotate(0)}}
+@keyframes lgchk{0%,58%{stroke-dashoffset:7.9;opacity:0}59%{opacity:1}80%,100%{stroke-dashoffset:0;opacity:1}}
+@keyframes lgring{0%,54%{transform:scale(1);opacity:0}56%{opacity:.9}86%,100%{transform:scale(1.75);opacity:0}}
+@keyframes lgspk{0%,54%{transform:scale(.9);opacity:0}57%{opacity:1}82%,100%{transform:scale(1.55);opacity:0}}
+.a-pulse{transform-origin:60px 50px;animation:apulse 1.8s ease-out infinite}
+@keyframes apulse{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.a-drop{animation:adrop 2s cubic-bezier(.3,1.4,.5,1) infinite}
+@keyframes adrop{0%{transform:translateY(-70px);opacity:0}35%,85%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:0}}
+.a-rise{animation:arise 2.4s ease-in-out infinite}
+@keyframes arise{0%,25%{transform:translateY(34px)}55%,100%{transform:translateY(0)}}
+.a-fall{animation:afall 2.4s ease-in-out infinite}
+@keyframes afall{0%,25%{transform:translateY(-34px)}55%,100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.lg-pin,.lg-sh,.lg-chk,.lg-ring,.lg-spk,.a-pulse,.a-drop,.a-rise,.a-fall{animation:none}.lg-ring,.lg-spk,.a-pulse{opacity:0}}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fp-pin{background:none;border:0}
 .fp-me{width:18px;height:18px;border-radius:50%;background:#1A73C9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,201,.25)}
@@ -190,12 +222,14 @@ label.f textarea{min-height:76px;resize:vertical}
     <header><h2 id="sheetTitle"></h2><button type="button" id="sheetClose" aria-label="Close">×</button></header>
     <div id="sheetBody"></div>
   </section>
+  <div id="tour" hidden role="dialog" aria-labelledby="tTitle"></div>
   <div id="ver"></div>
   <div id="moved" role="status" hidden></div>
   <div id="scrim" hidden></div>
   <aside id="drawer" hidden aria-labelledby="dTitle">
     <header><div><h2 id="dTitle">All hazards and issues</h2><p id="dSub"></p></div><button type="button" id="dClose" aria-label="Close list">×</button></header>
     <ul id="dList"></ul>
+    <div class="row note" id="dAcct" style="padding:10px 16px 26px;border-top:1px solid var(--line)"></div>
   </aside>
   <div id="toast" role="status" hidden></div>
   <input type="file" id="addPhoto" accept="image/jpeg,image/png" class="sr" tabindex="-1" aria-label="Choose a photo of the hazard">
@@ -205,12 +239,12 @@ label.f textarea{min-height:76px;resize:vertical}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, deleteUser, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 
 /* ================= SETTINGS ================= */
-const VERSION = 12; // goes up by one every time this file is updated
+const VERSION = 13; // goes up by one every time this file is updated
 const firebaseConfig = {
   apiKey: "AIzaSyAP7LoImFrd51bp_UtheyKFXDcSchMqFXo",
   authDomain: "future-proof-6f93a.firebaseapp.com",
@@ -290,12 +324,68 @@ async function toggleVote(id){ if(!needUser()||voting) return; voting=true;
 const myName=()=>str((user&&user.displayName||"").split(" ")[0],40);
 
 /* ---------- sign-in ---------- */
-async function signIn(){ try{ await signInWithPopup(auth,new GoogleAuthProvider()); if(sheetKind==="signin") closeSheet(); }
+async function signIn(){ try{ await signInWithPopup(auth,new GoogleAuthProvider()); if(sheetKind==="auth") closeSheet(); }
   catch(e){ console.warn(e); toast(e&&e.code==="auth/unauthorized-domain"?"This web address isn't allowed yet. Add it in Firebase under Authentication, Settings, Authorized domains.":e&&e.code==="auth/operation-not-allowed"?"Google sign-in isn't turned on in Firebase yet.":e&&(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")?"Sign-in was cancelled.":"Sign-in didn't work. Allow pop-ups for this site and try again."); } }
-function needUser(){ if(user) return true; openSheet("signin",null,"Sign in to continue",[h("p",{text:"Reporting, adding photos and upvoting need a Google sign-in, so every report has a real person behind it."}),h("button",{type:"button",class:"btn primary",text:"Sign in with Google",onclick:signIn}),h("p",{class:"note",text:"What you post is public. See Privacy and rules on the Community tab."})]); return false; }
+function authError(e){ const c=e&&e.code||""; console.warn(e);
+  return c==="auth/email-already-in-use"?"There's already an account with that email. Sign in instead.":c==="auth/weak-password"?"Pick a password with at least 6 characters.":c==="auth/invalid-email"?"That email address doesn't look right.":
+    c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"?"That email and password don't match an account.":c==="auth/operation-not-allowed"?"Email sign-in isn't turned on in Firebase yet.":c==="auth/too-many-requests"?"Too many tries. Wait a few minutes and try again.":c==="auth/network-request-failed"?"No connection. Check your internet and try again.":"That didn't work. Try again."; }
+// The sign-in / create-account screen.
+function openAuth(mode,why){ mode=mode==="signup"?"signup":"signin";
+  const name=h("input",{id:"aName",type:"text",maxlength:"40",autocomplete:"name",placeholder:"Your first name"});
+  const email=h("input",{id:"aEmail",type:"email",autocomplete:"email",required:true,placeholder:"you@example.com"});
+  const pass=h("input",{id:"aPass",type:"password",minlength:"6",required:true,autocomplete:mode==="signup"?"new-password":"current-password",placeholder:mode==="signup"?"At least 6 characters":"Your password"});
+  const msg=h("p",{class:"note",role:"status"});
+  const sb=h("button",{type:"submit",class:"btn primary",text:mode==="signup"?"Create account":"Sign in"});
+  const form=h("form",{onsubmit:async e=>{ e.preventDefault(); msg.textContent=""; sb.disabled=true;
+      try{ if(mode==="signup"){ const nm=name.value.trim(); if(!nm){ msg.textContent="Add your first name so neighbors know who posted."; name.focus(); sb.disabled=false; return; }
+            const c=await createUserWithEmailAndPassword(auth,email.value.trim(),pass.value); await updateProfile(c.user,{displayName:nm}); user=auth.currentUser; render(); toast("Welcome to Future Proof, "+nm+"."); }
+          else { await signInWithEmailAndPassword(auth,email.value.trim(),pass.value); }
+          if(sheetKind==="auth") closeSheet(); }
+      catch(err){ msg.textContent=authError(err); sb.disabled=false; } }},
+    mode==="signup"&&h("label",{class:"f",for:"aName"},"First name",name),
+    h("label",{class:"f",for:"aEmail"},"Email",email),h("label",{class:"f",for:"aPass"},"Password",pass),msg,sb);
+  const seg=h("div",{class:"seg",role:"group","aria-label":"Sign in or create an account"},
+    h("button",{type:"button","aria-pressed":String(mode==="signin"),text:"Sign in",onclick:()=>openAuth("signin",why)}),
+    h("button",{type:"button","aria-pressed":String(mode==="signup"),text:"Create account",onclick:()=>openAuth("signup",why)}));
+  openSheet("auth",null,mode==="signup"?"Create your account":"Sign in",[
+    why&&h("p",{text:why}),h("div",null,seg),form,
+    mode==="signin"&&h("div",null,h("button",{type:"button",class:"link",text:"Forgot your password?",onclick:async()=>{ const em=email.value.trim(); if(!em){ msg.textContent="Type your email above first, then tap this again."; email.focus(); return; }
+        try{ await sendPasswordResetEmail(auth,em); msg.textContent="If there's an account for that email, a reset link is on its way."; }catch(err){ msg.textContent=authError(err); } }})),
+    h("div",{class:"or",text:"or"}),
+    h("button",{type:"button",class:"btn",text:"Continue with Google",onclick:signIn}),
+    h("p",{class:"note",text:"What you post is public. See Privacy and rules on the Community tab."})]); }
+function needUser(){ if(user) return true; openAuth("signin","Sign in or create a free account to report hazards, add photos and upvote."); return false; }
 onAuthStateChanged(auth,u=>{ user=u; isMod=false; render();
   listenFlags();
   if(u) getDoc(doc(db,"meta","modcheck")).then(()=>{ isMod=true; listenFlags(); render(); }).catch(()=>{}); });
+
+/* ---------- first-visit tour ---------- */
+const NS="http://www.w3.org/2000/svg";
+function svg(markup,vb,w,hh){ const e=document.createElementNS(NS,"svg"); e.setAttribute("viewBox",vb); e.setAttribute("width",w); e.setAttribute("height",hh); e.setAttribute("aria-hidden","true"); e.innerHTML=markup; return e; }
+const PINP="M13 29C13 29 2 18.5 2 11.5a11 11 0 0 1 22 0C24 18.5 13 29 13 29Z";
+// The logo coming to life: the pin lands, the padlock snaps shut, it pops, and the tick draws in.
+function logoAnim(size){ let sp=""; for(let i=0;i<10;i++){ const t=i*Math.PI/5+.3; sp+='<line x1="'+(13+13.2*Math.cos(t)).toFixed(2)+'" y1="'+(11.5+13.2*Math.sin(t)).toFixed(2)+'" x2="'+(13+15.4*Math.cos(t)).toFixed(2)+'" y2="'+(11.5+15.4*Math.sin(t)).toFixed(2)+'" stroke="#fff" stroke-width=".7" stroke-linecap="round"/>'; }
+  return svg('<circle class="lg-ring" cx="13" cy="11.5" r="11.5" fill="none" stroke="#E8490F" stroke-width=".8"/><g class="lg-spk">'+sp+'</g><g class="lg-pin"><path d="'+PINP+'" fill="#E8490F"/><g class="lg-sh"><path d="M9.7 10.4V8.3a3.3 3.3 0 0 1 6.6 0v2.1" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></g><rect x="7.4" y="10.1" width="11.2" height="8.6" rx="2" fill="#fff"/><path class="lg-chk" d="M10.3 14.4l1.9 1.9 3.6-3.7" fill="none" stroke="#E8490F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>',"-10 -10 46 48",size,size*48/46); }
+const road='<path d="M-5 78 L125 58 M-5 30 L125 44 M34 -5 L46 105 M88 -5 L80 105" stroke="#22333A" stroke-width="7" stroke-linecap="round" fill="none"/>';
+const TOUR=[
+  {t:"Welcome to Future Proof",d:"The map where your community reports hazards and decides what gets fixed first.",art:()=>logoAnim(170)},
+  {t:"It starts with where you are",d:"Allow location and the map opens on your town. Everything you see and post belongs to your community.",art:()=>svg(road+'<circle class="a-pulse" cx="60" cy="50" r="10" fill="#1A73C9"/><circle cx="60" cy="50" r="8" fill="#1A73C9" stroke="#fff" stroke-width="3"/>',"0 0 120 100",220,183)},
+  {t:"Spot a hazard? Pin it.",d:"Tap the orange + button, tap the spot on the map, and add a photo taken right there.",art:()=>svg(road+'<g class="a-drop"><g transform="translate(47,22) scale(1.05)"><path d="'+PINP+'" fill="#fff" stroke="#E8490F" stroke-width="1.6" stroke-dasharray="3 2"/><text x="13" y="16" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="12" fill="#E8490F">?</text></g></g><rect x="92" y="72" width="22" height="22" rx="7" fill="#E8490F"/><path d="M103 77v12M97 83h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',"0 0 120 100",220,183)},
+  {t:"Locked in means verified",d:"A real photo taken at the pin turns a report Verified. Dashed pins are still waiting for proof.",art:()=>logoAnim(170)},
+  {t:"Upvote what matters most",d:"The problem with the most votes rises to the top of the list, marked Most urgent.",art:()=>svg('<g class="a-rise"><rect x="10" y="14" width="100" height="28" rx="7" fill="#1C2A30" stroke="#D9A300" stroke-width="1.5"/><rect x="15" y="19" width="18" height="18" rx="4" fill="#E8490F"/><path d="M20 30l4-4 4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="20" width="26" height="6" rx="3" fill="#F5C518"/><rect x="40" y="30" width="56" height="5" rx="2.5" fill="#fff"/></g><g class="a-fall"><rect x="10" y="48" width="100" height="28" rx="7" fill="#1C2A30" stroke="#2B3A41" stroke-width="1.5"/><rect x="15" y="53" width="18" height="18" rx="4" fill="#22333A"/><path d="M20 64l4-4 4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="59" width="48" height="5" rx="2.5" fill="#A3B0B5"/></g>',"0 0 120 90",230,172)},
+  {t:"Make it yours",d:"Looking around is free. To report, add photos and vote, create an account in a few seconds.",art:()=>logoAnim(170),last:true}
+];
+let tourAt=0;
+function openTour(i){ tourAt=Math.max(0,Math.min(TOUR.length-1,i||0)); const st=TOUR[tourAt],box=$("tour"); box.replaceChildren();
+  const art=h("div",{class:"tart"}); art.append(st.art());
+  const dots=h("div",{class:"tdots","aria-hidden":"true"}); TOUR.forEach((_,k)=>dots.append(h("i",{class:k===tourAt?"on":""})));
+  const nav=h("div",{class:"tnav"});
+  if(tourAt>0) nav.append(h("button",{type:"button",class:"btn",text:"Back",onclick:()=>openTour(tourAt-1)}));
+  if(st.last){ if(!user) nav.append(h("button",{type:"button",class:"btn primary",text:"Create account",onclick:()=>{ closeTour(true); openAuth("signup"); }})); nav.append(h("button",{type:"button",class:user?"btn primary":"btn",text:user?"Start":"Look around first",onclick:()=>closeTour(false)})); }
+  else { nav.append(h("button",{type:"button",class:"btn primary",text:"Next",onclick:()=>openTour(tourAt+1)})); nav.append(h("button",{type:"button",class:"link",text:"Skip",onclick:()=>closeTour(false)})); }
+  box.append(h("div",{class:"tcard"},art,h("h2",{id:"tTitle",text:st.t}),h("p",{text:st.d}),dots,nav,h("p",{class:"note",text:"Step "+(tourAt+1)+" of "+TOUR.length})));
+  box.hidden=false; const b=box.querySelector(".btn.primary"); if(b) b.focus(); }
+function closeTour(skipLocation){ $("tour").hidden=true; $("tour").replaceChildren(); try{ localStorage.setItem("fp-tour","1"); }catch(e){} if(!place&&!skipLocation) openLocation(true); }
 
 /* ---------- privacy, rules and deleting your data ---------- */
 function openPrivacy(){ openSheet("privacy",null,"Privacy and rules",[
@@ -570,10 +660,11 @@ function render(){
   $("cTitle").textContent=place?place.name+" community":"Your community";
   $("cSub").textContent=place?hs.length+(hs.length===1?" hazard":" hazards")+" and "+is.length+(is.length===1?" issue":" issues")+" raised here"+(rs.length?", "+rs.length+" resolved":"")+". Upvote what matters most.":"Set your location on the map to see your community.";
   [...$("cSeg").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===cKind)));
-  const acct=$("acct"); acct.replaceChildren();
-  if(user) add(acct,[h("span",{text:"Signed in as "+(user.displayName||user.email||"you")+(isMod?" · moderator":"")}),h("button",{type:"button",class:"link",text:"Sign out",onclick:()=>signOut(auth)}),h("button",{type:"button",class:"link",text:"Delete my data",onclick:openDeleteData})]);
-  else add(acct,[h("span",{text:"Sign in to report, add photos and upvote."}),h("button",{type:"button",class:"link",text:"Sign in with Google",onclick:signIn})]);
-  acct.append(h("button",{type:"button",class:"link",text:"Privacy and rules",onclick:openPrivacy}));
+  ["acct","dAcct"].forEach(id=>{ const acct=$(id); acct.replaceChildren();
+    if(user) add(acct,[h("span",{text:"Signed in as "+(user.displayName||user.email||"you")+(isMod?" · moderator":"")}),h("button",{type:"button",class:"link",text:"Sign out",onclick:()=>signOut(auth)}),id==="acct"&&h("button",{type:"button",class:"link",text:"Delete my data",onclick:openDeleteData})]);
+    else add(acct,[h("button",{type:"button",class:"btn small primary",text:"Sign in or create account",onclick:()=>{ closeDrawer(); openAuth("signin"); }})]);
+    acct.append(h("button",{type:"button",class:"link",text:"How it works",onclick:()=>{ closeDrawer(); openTour(0); }}));
+    if(id==="acct") acct.append(h("button",{type:"button",class:"link",text:"Privacy and rules",onclick:openPrivacy})); });
   const rows=[];
   if(cKind==="resolved") rs.forEach(x=>rows.push({k:"hazard",x}));
   else if(cKind==="flagged"){ hsAll.filter(x=>F[x.id]).forEach(x=>rows.push({k:"hazard",x})); is.filter(x=>F[x.id]).forEach(x=>rows.push({k:"issue",x})); }
@@ -617,7 +708,8 @@ function route(){ const com=location.hash==="#community"; $("community").hidden=
 window.addEventListener("hashchange",route);
 $("ver").textContent="v"+VERSION;
 route(); render(); listen(); autoTrack();
-if(!place) openLocation(true);
+let seenTour=false; try{ seenTour=!!localStorage.getItem("fp-tour"); }catch(e){}
+if(!seenTour) openTour(0); else if(!place) openLocation(true);
 </script>
 </body>
 </html>
