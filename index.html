@@ -20,6 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="Future Proof">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -169,9 +170,6 @@ label.f textarea{min-height:76px;resize:vertical}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fp-pin{background:none;border:0}
-.osm-light{filter:saturate(1.4) contrast(1.14)}
-.osm-dark{filter:invert(1) hue-rotate(180deg) brightness(2.7) saturate(.85)}
-.round[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .fp-me{width:18px;height:18px;border-radius:50%;background:#1A73C9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,201,.25)}
 .leaflet-control-attribution{font-size:10px}
 </style>
@@ -196,7 +194,6 @@ label.f textarea{min-height:76px;resize:vertical}
     <div class="banner" id="banner" hidden><span>Tap the map where the hazard is</span><button type="button" id="cancelPlace">Cancel</button></div>
     <div class="count" id="count"></div>
     <div class="side">
-      <button class="round" id="styleBtn" type="button" aria-pressed="false" aria-label="Switch the map between light and dark"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M18.5 13.2A8 8 0 1 1 8.8 3.5a6.3 6.3 0 0 0 9.7 9.7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="round" id="locate" type="button" aria-label="Go to my location"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="2" fill="currentColor"/><path d="M11 1v4M11 17v4M1 11h4M17 11h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button class="fab" id="fab" type="button" aria-pressed="false" aria-label="Report a hazard"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 4v18M4 13h18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
     </div>
@@ -240,6 +237,8 @@ label.f textarea{min-height:76px;resize:vertical}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -248,7 +247,7 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gst
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 
 /* ================= SETTINGS ================= */
-const VERSION = 14; // goes up by one every time this file is updated
+const VERSION = 15; // goes up by one every time this file is updated
 const firebaseConfig = {
   apiKey: "AIzaSyAP7LoImFrd51bp_UtheyKFXDcSchMqFXo",
   authDomain: "future-proof-6f93a.firebaseapp.com",
@@ -268,9 +267,9 @@ const CONTACT_EMAIL = "";
 // Map pictures. OpenStreetMap's free server is for light use; for heavy traffic, swap in a map provider's address and credit line.
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TILE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-// Sharper map: paste a free CARTO Basemaps key here (carto.com/basemaps/apikey) and the map switches to
-// high-resolution tiles that stay crisp on phones and tablets. Left empty, the map above is used.
-const MAP_KEY = "";
+// The sharp map: vector streets from OpenFreeMap (free, no key), drawn at the screen's full resolution.
+// If it can't load, the site falls back to the OpenStreetMap pictures above.
+const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 /* ============================================ */
 
 const app = initializeApp(firebaseConfig);
@@ -427,19 +426,16 @@ async function deleteMyData(){ const u=user; if(!u) return; const uid=u.uid;
   closeSheet(); toast("Your data and account are deleted."); }
 
 /* ---------- map ---------- */
-const map=L.map("map",{zoomControl:false}).setView(place?[place.lat,place.lng]:[20,0],place?14:2);
-let mapStyle="light"; try{ if(localStorage.getItem("fp-map")==="dark") mapStyle="dark"; }catch(e){}
-let tiles=null;
-function setMapStyle(st){ mapStyle=st==="dark"?"dark":"light"; try{ localStorage.setItem("fp-map",mapStyle); }catch(e){}
-  if(tiles) tiles.remove();
-  tiles=MAP_KEY
-    ? L.tileLayer("https://basemaps.cartocdn.com/rastertiles/"+(mapStyle==="dark"?"dark_all":"voyager")+"/{z}/{x}/{y}{r}.png?key="+encodeURIComponent(MAP_KEY),{maxZoom:20,attribution:TILE_CREDIT+', &copy; <a href="https://carto.com/attributions">CARTO</a>'})
-    : L.tileLayer(TILE_URL,{maxZoom:19,attribution:TILE_CREDIT,className:mapStyle==="dark"?"osm-dark":"osm-light"});
-  tiles.addTo(map); tiles.bringToBack();
-  $("map").style.background=mapStyle==="dark"?"#0B1215":"#E9ECE6";
-  $("styleBtn").setAttribute("aria-pressed",String(mapStyle==="dark")); }
-setMapStyle(mapStyle);
-$("styleBtn").onclick=()=>setMapStyle(mapStyle==="dark"?"light":"dark");
+const map=L.map("map",{zoomControl:false,maxZoom:19,minZoom:3}).setView(place?[place.lat,place.lng]:[20,0],place?14:2);
+let tiles=L.tileLayer(TILE_URL,{maxZoom:19,attribution:TILE_CREDIT,detectRetina:true}).addTo(map), sharp=null;
+(function sharpMap(){
+  const make=L.maplibreGL||(window.MaplibreGLLeaflet&&window.MaplibreGLLeaflet.maplibreGL); if(!(window.maplibregl&&make)) return;                       // library didn't load: keep the picture map
+  try{
+    sharp=make({style:MAP_STYLE}).addTo(map); const gl=sharp.getMaplibreMap(); let ready=false;
+    gl.once("load",()=>{ ready=true; if(tiles){ tiles.remove(); tiles=null; } });
+    setTimeout(()=>{ if(!ready&&sharp){ sharp.remove(); sharp=null; } },15000);   // too slow or blocked: stay on the picture map
+  }catch(e){ console.warn("Sharp map unavailable",e); if(sharp){ try{ sharp.remove(); }catch(_){} sharp=null; } }
+})();
 L.control.zoom({position:"bottomright"}).addTo(map);
 const pins=L.layerGroup().addTo(map); let meMarker=null,draftMarker=null;
 const PIN='M18 43S4 28 4 17a14 14 0 0 1 28 0c0 11-14 26-14 26Z';
