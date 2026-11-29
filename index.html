@@ -30,7 +30,7 @@ button{cursor:pointer}
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
 .brand svg{flex:none}
 .brand b{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
-.place{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;border:1px solid var(--line);background:transparent;border-radius:12px;padding:5px 10px;min-width:0;max-width:52%}
+.place{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;border:1px solid var(--line);background:transparent;border-radius:12px;padding:5px 10px;min-width:0;max-width:38%}
 .place span{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .place small{color:var(--muted);font-size:11px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
@@ -38,7 +38,7 @@ button{cursor:pointer}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;box-shadow:0 1px 4px rgba(15,30,38,.12)}
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.side{position:absolute;right:12px;bottom:28px;display:flex;flex-direction:column;gap:10px;align-items:center;z-index:2}
+.side{position:absolute;right:12px;bottom:112px;display:flex;flex-direction:column;gap:10px;align-items:center;z-index:2}
 .fab{width:60px;height:60px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow);display:grid;place-items:center}
 .fab[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .round{width:46px;height:46px;border-radius:14px;border:0;background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center}
@@ -98,6 +98,27 @@ label.f textarea{min-height:76px;resize:vertical}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 #toast{position:absolute;left:50%;transform:translateX(-50%);top:124px;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:9;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
+.menu{flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;padding:0}
+#scrim{position:absolute;inset:0;background:rgba(10,20,25,.42);z-index:7}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:min(400px,90%);background:var(--surface);z-index:8;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(15,30,38,.28)}
+#drawer header{display:flex;align-items:flex-start;gap:10px;padding:18px 12px 10px 18px;border-bottom:1px solid var(--line)}
+#drawer header div{flex:1;min-width:0}
+#drawer h2{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0}
+#drawer header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+#drawer header button{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--bg);font-size:20px;line-height:1}
+#dList{list-style:none;margin:0;padding:8px 10px 24px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+.drow{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:11px 12px}
+.drow .rk{font-family:var(--display);font-weight:800;font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
+.drow .mid{min-width:0;display:flex;flex-direction:column;gap:5px}
+.drow .mid b{font-size:15px;overflow-wrap:anywhere}
+.drow .rt{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.drow .up{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.drow.lead{border-color:#D9A300;border-width:2px}
+.gold{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:#F5C518;color:#111;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;letter-spacing:.02em;white-space:nowrap}
+.drow .tag{white-space:nowrap}
+#moved{position:absolute;top:118px;right:12px;width:min(340px,calc(100% - 24px));background:var(--surface);border-radius:16px;border-left:6px solid var(--accent);box-shadow:var(--shadow);padding:14px 14px 12px;z-index:5;display:flex;flex-direction:column;gap:8px}
+#moved b{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.01em}
+#moved p{margin:0;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fp-pin{background:none;border:0}
 .fp-me{width:18px;height:18px;border-radius:50%;background:#1A73C9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,201,.25)}
@@ -117,6 +138,7 @@ label.f textarea{min-height:76px;resize:vertical}
         <button class="place" id="placeBtn" type="button" aria-label="Change community">
           <span id="placeName">Set location</span><small id="placeSub">Your community</small>
         </button>
+        <button class="menu" id="menuBtn" type="button" aria-label="Open the list of hazards and issues, most upvoted first" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 7h18M4 13h18M4 19h18" stroke="#8A979D" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filter hazards by type"></div>
     </div>
@@ -150,6 +172,12 @@ label.f textarea{min-height:76px;resize:vertical}
     <header><h2 id="sheetTitle"></h2><button type="button" id="sheetClose" aria-label="Close">×</button></header>
     <div id="sheetBody"></div>
   </section>
+  <div id="moved" role="status" hidden></div>
+  <div id="scrim" hidden></div>
+  <aside id="drawer" hidden aria-labelledby="dTitle">
+    <header><div><h2 id="dTitle">All hazards and issues</h2><p id="dSub"></p></div><button type="button" id="dClose" aria-label="Close list">×</button></header>
+    <ul id="dList"></ul>
+  </aside>
   <div id="toast" role="status" hidden></div>
   <input type="file" id="addPhoto" accept="image/*" class="sr" tabindex="-1" aria-label="Choose a photo of the hazard">
 </div>
@@ -211,7 +239,7 @@ function normH(id,d){ d=d||{}; const loc=d.loc&&typeof d.loc==="object"?{ok:!!d.
   return {id,community:str(d.community,200),type:TYPES[d.type]?d.type:"other",title:str(d.title,120)||"Untitled hazard",note:str(d.note,600),
     lat:Math.max(-90,Math.min(90,Number(d.lat)||0)),lng:Math.max(-180,Math.min(180,Number(d.lng)||0)),by:str(d.by,128),byName:str(d.byName,60),at:Number(d.at)||0,
     status:d.status==="verified"?"verified":"unverified",verifiedBy:d.verifiedBy==="photo"||d.verifiedBy==="moderator"?d.verifiedBy:null,
-    hasPhoto:!!d.hasPhoto,photoRequested:!!d.photoRequested&&!d.hasPhoto,loc,check:d.check&&typeof d.check==="object"?{pass:!!d.check.pass,reason:str(d.check.reason,240)}:null}; }
+    hasPhoto:!!d.hasPhoto,photoBy:str(d.photoBy,128),photoRequested:!!d.photoRequested&&!d.hasPhoto,loc,check:d.check&&typeof d.check==="object"?{pass:!!d.check.pass,reason:str(d.check.reason,240)}:null}; }
 function normI(id,d){ d=d||{}; return {id,community:str(d.community,200),cat:CATS.includes(d.cat)?d.cat:"Other",title:str(d.title,120)||"Untitled",body:str(d.body,800),by:str(d.by,128),byName:str(d.byName,60),at:Number(d.at)||0}; }
 function dbError(e){ console.warn(e); return e&&e.code==="permission-denied"?"Firebase refused that. Check that the database rules are published and you're signed in.":"Couldn't reach the database. Check your connection and try again."; }
 function listen(){
@@ -265,11 +293,28 @@ function placeFrom(j,lat,lng){ const a=j&&j.address||{}; const city=a.city||a.to
 async function reverse(lat,lng){ const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&lat="+lat+"&lon="+lng,{headers:{Accept:"application/json"}}); if(!r.ok) throw new Error("geo"); return placeFrom(await r.json(),lat,lng); }
 async function search(q){ const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q="+encodeURIComponent(q),{headers:{Accept:"application/json"}}); if(!r.ok) throw new Error("geo");
   return (await r.json()).map(j=>{ const p=placeFrom(j,Number(j.lat),Number(j.lon)); p.label=String(j.display_name||p.name); return p; }); }
-function setPlace(p){ place={name:p.name,region:p.region,key:p.key,lat:p.lat,lng:p.lng}; try{ localStorage.setItem("fp-place",JSON.stringify(place)); }catch(e){} map.setView([p.lat,p.lng],15); render(); }
+function setPlace(p){ place={name:p.name,region:p.region,key:p.key,lat:p.lat,lng:p.lng}; try{ localStorage.setItem("fp-place",JSON.stringify(place)); }catch(e){} map.setView([p.lat,p.lng],15); hideMoved(); render(); startTracking(); }
 async function useMyLocation(btn){ if(btn){ btn.disabled=true; btn.textContent="Finding you…"; }
   try{ const p=await here(); showMe(p); let pl; try{ pl=await reverse(p.lat,p.lng); }catch(e){ pl={name:"My area",region:"",key:"area|"+p.lat.toFixed(1)+"|"+p.lng.toFixed(1),lat:p.lat,lng:p.lng}; }
     setPlace(pl); closeSheet(); toast("Your community is "+pl.name+"."); }
   catch(e){ if(btn){ btn.disabled=false; btn.textContent="Use my location"; } toast(e&&e.code===1?"Location is blocked for this site. Allow it in your browser, or type your city below.":"Couldn't get your location. Type your city below."); } }
+/* Keeps following where you are. When you turn up in a different city, it offers to switch your community. */
+let tracking=false,checking=false,lastGeo=null,dismissed=null; try{ dismissed=localStorage.getItem("fp-dismissed"); }catch(e){}
+function hideMoved(){ $("moved").hidden=true; $("moved").replaceChildren(); }
+function showMoved(pl){ const m=$("moved"); m.replaceChildren();
+  add(m,[h("b",{text:"Your location has updated"}),h("p",{text:"You're now in "+pl.name+(pl.region?", "+pl.region:"")+". Switch your community from "+place.name+"?"}),
+    h("div",{class:"row"},h("button",{type:"button",class:"btn primary small",text:"OK",onclick:()=>{ hideMoved(); setPlace(pl); toast("Your community is now "+pl.name+"."); }}),
+      h("button",{type:"button",class:"btn small",text:"Dismiss",onclick:()=>{ dismissed=pl.key; try{ localStorage.setItem("fp-dismissed",pl.key); }catch(e){} hideMoved(); }}))]);
+  m.hidden=false; }
+async function checkMoved(p){ if(!place||checking) return; if(lastGeo&&meters(lastGeo,p)<3000) return; checking=true;
+  try{ const pl=await reverse(p.lat,p.lng); lastGeo=p; if(place&&pl.key!==place.key){ if(pl.key!==dismissed) showMoved(pl); } else hideMoved(); }catch(e){}
+  checking=false; }
+function startTracking(){ if(tracking||!navigator.geolocation) return; tracking=true;
+  navigator.geolocation.watchPosition(pos=>{ const p={lat:pos.coords.latitude,lng:pos.coords.longitude}; showMe(p); checkMoved(p); },
+    ()=>{},{enableHighAccuracy:true,maximumAge:60000,timeout:30000}); }
+async function autoTrack(){ if(!place||tracking) return; let state="prompt"; try{ state=(await navigator.permissions.query({name:"geolocation"})).state; }catch(e){}
+  if(state!=="denied") startTracking(); }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ lastGeo=null; autoTrack(); if(tracking) here().then(p=>{ showMe(p); checkMoved(p); }).catch(()=>{}); } });
 function openLocation(first){
   const go=h("button",{type:"button",class:"btn primary",text:"Use my location",onclick:()=>useMyLocation(go)});
   const q=h("input",{id:"cityQ",type:"text",placeholder:"City or town",autocomplete:"off"}),results=h("div",{class:"pick"});
@@ -357,11 +402,15 @@ async function attachPhoto(id,file){ const x=H[id]; if(!x||!needUser()) return; 
     await setDoc(doc(db,"photos",id),{data,by:user.uid,at:Date.now()}); photos[id]=data;
     const p={hasPhoto:true,photoBy:user.uid,photoRequested:false,loc,check};
     const pass=!!(loc&&loc.ok&&check&&check.pass);
-    if(pass){ p.status="verified"; p.verifiedBy="photo"; } else if(x.verifiedBy==="photo"){ p.status="unverified"; p.verifiedBy=null; }
+    if(x.verifiedBy!=="moderator"){ if(pass){ p.status="verified"; p.verifiedBy="photo"; } else if(x.verifiedBy==="photo"){ p.status="unverified"; p.verifiedBy=null; } }
     await updateDoc(doc(db,"hazards",id),p);
-    toast(!loc?"Photo added, but its location couldn't be read. Still Unverified.":!loc.ok?"Photo added, but it was taken "+dist(loc.d)+" from the pin. Still Unverified.":pass?"Photo taken here and passed the check. Marked Verified.":check?"Photo taken here, but it didn't pass the AI check. Still Unverified.":"Photo confirmed at this location. A moderator will review it.");
+    toast(!loc?"Photo added, but its location couldn't be read. Still Unverified.":!loc.ok?"Photo added, but it was taken "+dist(loc.d)+" from the pin. Still Unverified.":pass&&x.verifiedBy!=="moderator"?"Photo taken here and passed the check. Marked Verified.":pass?"Photo taken here and passed the check.":check?"Photo taken here, but it didn't pass the AI check. Still Unverified.":"Photo confirmed at this location. A moderator will review it.");
   }catch(e){ toast(dbError(e)); } finally{ delete busy[id]; render(); } }
 $("addPhoto").onchange=function(){ const f=this.files&&this.files[0]; this.value=""; if(f&&photoTarget) attachPhoto(photoTarget,f); };
+async function removePhoto(id){ const x=H[id]; if(!x||!needUser()) return;
+  const p={hasPhoto:false,photoBy:null,loc:null,check:null}; if(x.verifiedBy==="photo"){ p.status="unverified"; p.verifiedBy=null; }
+  try{ await deleteDoc(doc(db,"photos",id)); delete photos[id]; await updateDoc(doc(db,"hazards",id),p); toast(x.verifiedBy==="photo"?"Photo removed. The report is Unverified again.":"Photo removed."); }
+  catch(e){ toast(dbError(e)); } }
 function loadPhoto(id){ if(id in photos) return; photos[id]=null;
   getDoc(doc(db,"photos",id)).then(s=>{ const d=s.exists()&&s.data(); if(d&&typeof d.data==="string"&&d.data.startsWith("data:image/")){ photos[id]=d.data; render(); } else delete photos[id]; }).catch(()=>{ delete photos[id]; }); }
 
@@ -383,6 +432,7 @@ function hazardNodes(x){ const out=[],b=busy[x.id],ph=photos[x.id];
   const voted=iVoted(x.id);
   out.push(h("div",{class:"row"},h("button",{type:"button",class:"btn"+(voted?" primary":""),"aria-pressed":String(voted),onclick:()=>toggleVote(x.id)},(voted?"Upvoted · ":"Upvote · ")+votesFor(x.id)),
     !b&&h("button",{type:"button",class:"btn",text:x.hasPhoto?"Replace photo":"Add a photo from here",onclick:()=>{ if(!needUser()) return; photoTarget=x.id; $("addPhoto").click(); }})));
+  if(x.hasPhoto&&!b&&user&&(isMod||x.photoBy===user.uid)){ const rp=h("button",{type:"button",class:"btn small",text:"Remove photo",onclick:()=>{ if(rp.dataset.sure){ rp.disabled=true; removePhoto(x.id); } else { rp.dataset.sure="1"; rp.textContent="Tap again to remove the photo"; } }}); out.push(h("div",{class:"row"},rp)); }
   if(!x.hasPhoto) out.push(h("p",{class:"note",text:"A photo only counts if it was taken within "+NEAR_METERS+" m of this pin."}));
   if(isMod) out.push(h("div",{class:"box"},h("h4",{text:"Moderator"}),h("div",{class:"row"},
     x.status==="verified"?h("button",{type:"button",class:"btn small",text:"Mark unverified",onclick:()=>upd(x.id,{status:"unverified",verifiedBy:null})})
@@ -438,15 +488,31 @@ function render(){
       body.append(h("div",null,h("button",{type:"button",class:"link",text:"Open",onclick:()=>{ sheetKind="issue"; sheetId=x.id; renderSheet(); }}))); }
     list.append(h("li",{class:"item"},vb,body)); });
   if(sheetKind==="hazard"||sheetKind==="issue") renderSheet();
-  drawPins();
+  renderDrawer(); drawPins();
 }
+function openDrawer(){ $("drawer").hidden=false; $("scrim").hidden=false; $("menuBtn").setAttribute("aria-expanded","true"); renderDrawer(); $("dClose").focus(); }
+function closeDrawer(){ $("drawer").hidden=true; $("scrim").hidden=true; $("menuBtn").setAttribute("aria-expanded","false"); }
+function renderDrawer(){ if($("drawer").hidden) return; const key=place&&place.key,rows=[];
+  Object.values(H).filter(x=>x.community===key).forEach(x=>rows.push({k:"hazard",x,n:votesFor(x.id)}));
+  Object.values(I).filter(x=>x.community===key).forEach(x=>rows.push({k:"issue",x,n:votesFor(x.id)}));
+  rows.sort((a,b)=>b.n-a.n||b.x.at-a.x.at);
+  $("dSub").textContent=place?rows.length+(rows.length===1?" item":" items")+" in "+place.name+", most upvoted first":"Set your location to see your community's list.";
+  const list=$("dList"); list.replaceChildren();
+  if(!rows.length) list.append(h("li",{class:"empty",text:place?"Nothing reported here yet.":"No location set."}));
+  rows.forEach((r,i)=>{ const x=r.x; const up=h("span",{class:"up","aria-label":r.n+(r.n===1?" upvote":" upvotes")}); up.innerHTML='<svg width="13" height="9" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 8l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; up.append(String(r.n));
+    list.append(h("li",null,h("button",{type:"button",class:"drow"+(i===0&&r.n>0?" lead":""),onclick:()=>{ closeDrawer(); if(r.k==="hazard"){ location.hash="#map"; route(); openHazard(x.id,false); } else { location.hash="#community"; route(); sheetKind="issue"; sheetId=x.id; renderSheet(); } }},
+      h("span",{class:"rk",text:String(i+1)}),
+      h("span",{class:"mid"},i===0&&r.n>0&&h("span",{class:"gold",text:"★ Most urgent"}),h("b",{text:x.title}),h("span",{class:"meta"},r.k==="hazard"?typeTag(x.type):h("span",{class:"tag",text:x.cat+" issue"}),r.k==="hazard"&&askTag(x),h("span",{text:ago(x.at)}))),
+      h("span",{class:"rt"},up,r.k==="hazard"?h("span",{class:"tag "+(x.status==="verified"?"ok":"warn"),text:x.status==="verified"?"Verified":"Unverified"}):null)))); }); }
+$("menuBtn").onclick=openDrawer; $("dClose").onclick=closeDrawer; $("scrim").onclick=closeDrawer;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("drawer").hidden) closeDrawer(); });
 $("cSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ cKind=b.dataset.k; render(); } });
 $("raise").onclick=openIssueForm;
 function route(){ const com=location.hash==="#community"; $("community").hidden=!com; $("mapView").hidden=com;
   $("tabCom")[com?"setAttribute":"removeAttribute"]("aria-current","page"); $("tabMap")[com?"removeAttribute":"setAttribute"]("aria-current","page");
   if(com){ if(placing) stopPlacing(); if(["hazard","report","location"].includes(sheetKind)) closeSheet(); } else { if(["issue","issueForm"].includes(sheetKind)) closeSheet(); map.invalidateSize(); } }
 window.addEventListener("hashchange",route);
-route(); render(); listen();
+route(); render(); listen(); autoTrack();
 if(!place) openLocation(true);
 </script>
 </body>
